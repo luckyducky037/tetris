@@ -39,13 +39,22 @@ struct Rules {
     int lines_per_level = 10;  // 0 disables levelling
     int spawn_delay_frames = 0;  // frames between a lock and the next spawn (step() only)
 
+    // Controls for step(). das_delay = 0: a held direction shifts every frame and a held rotate key
+    // rotates every frame. das_delay > 0 (NES): a direction shifts when pressed, again after
+    // das_delay frames held, then every das_repeat frames; a blocked shift charges the counter to
+    // das_delay. Rotations happen only on the frame a rotate key is pressed.
+    int das_delay = 0;
+    int das_repeat = 0;
+    bool hard_drop = true;  // NES has no hard drop: Key::HardDrop is ignored when false
+
     Scoring scoring = Scoring::NES;
 
     // v1: 24 rows, no kicks, uniform pieces, v1 scoring. In v1's AI loop gravity acts every
     // second iteration, so Fixed gravity of 2 frames per row with one input per frame.
     static Rules v1();
     // NES-style gravity, levels and scoring on 20 visible rows (+2 hidden for rotating at the
-    // top), no hold, one preview, uniform pieces. Shapes are still SRS states without kicks.
+    // top), no hold, one preview, uniform pieces, DAS 16/6, no hard drop. Shapes are still SRS
+    // states without kicks (not NES's own rotation pivots).
     static Rules nes();
     // Guideline-flavoured: SRS, 7-bag, hold, 5 previews, NES gravity curve.
     static Rules modern();

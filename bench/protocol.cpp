@@ -86,8 +86,12 @@ BenchReport run_bench(const Evaluator& evaluator, const BenchSpec& spec) {
     for (auto& t : pool) t.join();
 
     r.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-    std::vector<double> lines, score, pieces;
+    std::vector<double> lines, score, pieces, level;
+    long long total_lines = 0, tetris_lines = 0;
     for (const auto& g : r.games) {
+        total_lines += g.stats.lines;
+        tetris_lines += 4 * g.stats.clears[4];
+        level.push_back(g.level);
         lines.push_back(static_cast<double>(g.stats.lines));
         score.push_back(static_cast<double>(g.stats.score));
         pieces.push_back(static_cast<double>(g.stats.pieces));
@@ -96,6 +100,8 @@ BenchReport run_bench(const Evaluator& evaluator, const BenchSpec& spec) {
     r.lines = summarize(lines);
     r.score = summarize(score);
     r.pieces = summarize(pieces);
+    r.level = summarize(level);
+    r.tetris_rate = total_lines > 0 ? static_cast<double>(tetris_lines) / static_cast<double>(total_lines) : 0.0;
     return r;
 }
 
@@ -125,6 +131,8 @@ std::string format_report(const BenchReport& r, const std::string& label) {
       << "  lines   median " << ci(r.lines, true) << "   mean " << ci(r.lines, false) << "   min "
       << static_cast<long long>(r.lines.min) << "  max " << static_cast<long long>(r.lines.max) << "\n"
       << "  score   median " << ci(r.score, true) << "   mean " << ci(r.score, false) << "\n"
+      << "  level   median " << r.level.median << "  max " << r.level.max << "   tetris rate " << std::fixed
+      << std::setprecision(1) << 100 * r.tetris_rate << "% of lines\n"
       << "  capped  " << r.capped << "/" << r.games.size() << "   time " << std::fixed << std::setprecision(1)
       << r.seconds << "s\n";
     return o.str();
@@ -136,7 +144,8 @@ std::string format_tsv(const BenchReport& r, const std::string& label) {
     o << label << "\tmedian_lines=" << r.lines.median << "\tmedian_ci=[" << r.lines.median_lo << "," << r.lines.median_hi
       << "]\tmean_lines=" << r.lines.mean << "\tmean_ci=[" << r.lines.mean_lo << "," << r.lines.mean_hi
       << "]\tmin=" << r.lines.min << "\tmax=" << r.lines.max << "\tcapped=" << r.capped << "/" << r.games.size()
-      << "\tmedian_score=" << r.score.median << "\t" << config(r);
+      << "\tmedian_score=" << r.score.median << "\tmedian_level=" << r.level.median
+      << "\ttetris_rate=" << 100 * r.tetris_rate << "%\t" << config(r);
     return o.str();
 }
 

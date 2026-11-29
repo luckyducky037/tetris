@@ -67,7 +67,15 @@ public:
     const GameStats& stats() const { return stats_; }
 
     // ---- frame-driven play ----
+    // One frame: hold, rotation, shift, then gravity (a gravity tick on a grounded piece locks it).
+    // `inputs` are the keys held this frame; with Rules::das_delay > 0 they go through NES DAS.
     StepResult step(InputMask inputs);
+    // As if `held` (Key::Left or Key::Right) had been held against a wall until now: the next
+    // step() continues that hold with DAS fully charged. For replays that start charged.
+    void charge_das(InputMask held) {
+        prev_inputs_ = held;
+        das_counter_ = rules_.das_delay;
+    }
 
     // ---- direct actions on the active piece (return false and do nothing if impossible) ----
     bool shift(int dx);
@@ -98,6 +106,8 @@ private:
     bool back_to_back_ = false;
     int gravity_counter_ = 0;
     int spawn_counter_ = 0;
+    InputMask prev_inputs_ = Key::None;  // step(): keys held on the previous frame
+    int das_counter_ = 0;                // step() with Rules::das_delay > 0; kept across pieces, as on the NES
     GameStats stats_;
 };
 

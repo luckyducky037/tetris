@@ -28,7 +28,10 @@ const char* kUsage = R"(usage: tetris_bench --weights FILE [options]
                           rows_with_holes, hole_depth, landing_height, eroded_cells)
   --line N|all            which line of FILE (1-based, default 1), or every line
   --rules v1|nes|modern   ruleset (default v1)
-  --model M               v1 | unlimited | harddrop | latency:K   (default v1)
+  --model M               v1 | unlimited | harddrop | latency:K | latency:1/K | nes | das:D:R[:T]
+                          (default v1). latency:K = K inputs per row of fall, latency:1/K = one
+                          input per K rows; nes = NES DAS 16/6 under the level's gravity
+  --start-level N         starting level (NES gravity and scoring; default 0)
   --no-hold               never hold
   --lookahead 0|1         extra placements to search over known pieces (default 0)
   --games N               games (default 100); game i uses seed seed_base + i
@@ -61,6 +64,7 @@ std::vector<Feature> parse_features(const std::string& csv) {
 int main(int argc, char** argv) {
     std::string eval = "v1mlp", weights_path, line = "1", features, label;
     bool tanh = true, per_game = false, tsv = false;
+    int start_level = -1;
     BenchSpec spec;
     try {
         for (int i = 1; i < argc; ++i) {
@@ -84,6 +88,7 @@ int main(int argc, char** argv) {
                 else if (r == "modern") spec.rules = Rules::modern();
                 else fail("unknown rules: " + r);
             } else if (a == "--model") spec.model = MovementModel::parse(value());
+            else if (a == "--start-level") start_level = std::stoi(value());
             else if (a == "--no-hold") spec.policy.use_hold = false;
             else if (a == "--lookahead") spec.policy.lookahead = std::stoi(value());
             else if (a == "--games") spec.games = std::stoi(value());
@@ -98,6 +103,7 @@ int main(int argc, char** argv) {
     } catch (const std::exception& e) {
         fail(e.what());
     }
+    if (start_level >= 0) spec.rules.start_level = start_level;
     if (weights_path.empty()) fail("--weights is required");
     if (spec.games <= 0) fail("--games must be positive");
 

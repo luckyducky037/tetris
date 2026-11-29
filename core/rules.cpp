@@ -32,6 +32,9 @@ Rules Rules::nes() {
     r.gravity = Gravity::NES;
     r.lines_per_level = 10;
     r.spawn_delay_frames = 10;
+    r.das_delay = 16;
+    r.das_repeat = 6;
+    r.hard_drop = false;
     r.scoring = Scoring::NES;
     return r;
 }
@@ -96,6 +99,8 @@ std::string Rules::describe() const {
       << " gravity=" << (gravity == Gravity::NES ? "nes" : "fixed:" + std::to_string(fixed_frames_per_row))
       << " start_level=" << start_level << " lines_per_level=" << lines_per_level
       << " scoring=" << (scoring == Scoring::V1 ? "v1" : "nes");
+    if (das_delay > 0) s << " das=" << das_delay << "/" << das_repeat;
+    if (!hard_drop) s << " hard_drop=0";
     return s.str();
 }
 

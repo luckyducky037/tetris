@@ -43,7 +43,8 @@ struct BenchReport {
     std::string evaluator;
     BenchSpec spec;
     std::vector<EpisodeResult> games;  // games[i] used seed spec.seed_base + i
-    Summary lines, score, pieces;
+    Summary lines, score, pieces, level;
+    double tetris_rate = 0;  // share of all lines cleared by tetrises (pooled over games)
     int capped = 0;
     double seconds = 0;
 };

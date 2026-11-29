@@ -60,6 +60,7 @@ if(TETRIS_BUILD_TESTS)
     tests/test_evaluator.cpp
     tests/test_policy.cpp
     tests/test_train.cpp
+    tests/test_nes.cpp
   )
   target_link_libraries(tetris_tests PRIVATE tetris_train)
   add_test(NAME tetris_tests COMMAND tetris_tests)

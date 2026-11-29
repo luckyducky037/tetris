@@ -49,3 +49,56 @@ Per-piece traces show the games stay identical until the stack gets within a few
 So the legacy numbers measure the evaluator together with this execution artefact. Genomes that stack high (later generations) are penalised much more than the champion. That matters for the legacy takeaway that later generations get worse because of single-sequence overfitting: overfitting is real, but part of the measured drop comes from the executor, not the weights.
 
 Reachability under real input limits is now an explicit movement model (`--model latency:K`, at most K inputs per row of fall). The planner then only chooses placements it can actually reach, instead of being silently corrupted.
+
+## NES rules and latency limits (2026-11-28)
+
+### What changed
+
+- **`Rules::nes()`** (`--rules nes`): no hold, one preview, 20 visible rows (+2 hidden), uniform pieces, NES gravity by level (48 frames per row at level 0 down to 1 at level 29+, a level every 10 lines), NES scoring (40 / 100 / 300 / 1200 × (level + 1), so a tetris is worth 10× a single per line). NES controls in `Game::step`: DAS (a held direction shifts on press, again after 16 frames, then every 6), rotation only on the frame a key is pressed, no hard drop. Shapes are still SRS states without kicks, not NES's own rotation pivots.
+- **`--model nes`**: reachability under those controls, frame by frame at the current level's gravity. No soft drop; the piece locks on the gravity tick after it lands; tapping is never faster than DAS. Every placement's per-frame keys are replayed through `Game::step` in `tests/test_nes.cpp` and lock exactly there. At level 29 a piece falls a row per frame, so it gets the press and one auto-repeat (frame 16) before landing: the walls are out of reach on an empty board. That is the kill screen.
+- **`--model nes-charged`**: the same, but each piece may start with a direction already held and fully charged (a skilled player holding the key against the wall into the next piece). Optimistic: the search does not check that the previous piece really ended charged.
+- **Latency setting**: `--model latency:K` allows K inputs (shifts or rotations) per row of fall; `--model latency:1/K` allows one input, then the piece must fall K rows before the next. Counted in rows, so independent of gravity speed.
+- The report adds the median final level and the tetris rate (share of lines cleared by tetrises).
+
+### Results
+
+Seeds 1000–1019, capped at 30,000 lines. Median lines with 95% CI; capped games out of 20.
+
+| Weights | NES rules, `unlimited` | NES, `nes` | NES, `nes-charged` | NES, `latency:1` | NES, `latency:1/2` |
+|---|---|---|---|---|---|
+| `champion-gen1-tanh` | 400 [195, 606] | 153 [117, 167] | 183 [159, 218] | 237 [163, 437] | 99 [53, 143] |
+| gen 0 best (`w1` line 78) | 141 [99, 216] | 123 [90, 169] | 140 [103, 191] | 156 [85, 261] | 108 [48, 130] |
+| gen 4 best (`w5` line 78) | 1,908 [669, 3,631] | 191 [190, 193] | 229 [203, 283] | 637 [377, 1,053] | 83 [46, 164] |
+| gen 29 best (`w30` line 78) | 269 [221, 524] | 139 [123, 162] | 171 [146, 191] | 155 [76, 221] | 31 [25, 49] |
+| `trialanderror` | 116 [72, 149] | 106 [72, 135] | 112 [72, 150] | 101 [68, 138] | 61 [28, 100] |
+| Longest game | 8,280 | 208 | 292 | 3,146 | 521 |
+
+No game under NES rules reached 30,000 lines (0/100 in every column, and also with `latency:2` and `latency:1/3`). These games all ended on their own, so a higher cap gives the same games: under NES rules, every existing strategy fails to reach 1M lines.
+
+- **Hold matters most.** With v1 rules and only hold removed (`--rules v1 --no-hold`), the champion drops from capping 30,000 lines to a median of 395 [307, 643]. It was found with hold available, and it does not survive the uniform randomizer's droughts without it.
+- **DAS ends games by level 19–29.** With strict DAS, the best genome (gen 4) dies at a median of 191 lines, right as level 19 (2 frames per row) begins, and no game passes 208 lines. With pre-charged DAS the hard ceiling is the kill screen: the longest games are 291–292 lines, within a few lines of level 29 (290 lines). Starting at level 19 with strict DAS, the champion's median is 9 lines.
+- **NES scoring does not change play.** None of these evaluators sees the score. Their tetris rates stay at 0–3% under every NES setting, except settings where they die within a few dozen lines. They burn lines one or two at a time, which NES scoring pays poorly.
+
+The latency setting with v1 rules (hold, 24 rows, no levels) separates latency from the NES rules. 30,000-line screen on seeds 1000–1019; then, for every configuration with a capped game, 1,000,000 lines on seeds 1000–1009:
+
+| Weights | Model | 30k: median, capped/20 | 1M: median [95% CI], capped/10 |
+|---|---|---|---|
+| `champion-gen1-tanh` | `v1` (baseline) | 30,000, 20/20 | 1,000,000 [535,763, 1,000,000], 7/10 |
+| `champion-gen1-tanh` | `latency:2` | 30,000, 20/20 | 1,000,000 [1,000,000, 1,000,000], 10/10 |
+| `champion-gen1-tanh` | `latency:1` | 30,000, 20/20 | 1,000,000 [1,000,000, 1,000,000], 9/10 |
+| `champion-gen1-tanh` | `latency:1/2` | 30,000, 20/20 | 256,860 [82,232, 1,000,000], 2/10 |
+| `champion-gen1-tanh` | `latency:1/3` | 8,763, 3/20 | 7,475 [4,830, 21,499], 0/10 |
+| gen 4 best | `latency:2` | 30,000, 17/20 | 582,675 [86,112, 1,000,000], 3/10 |
+| gen 4 best | `latency:1` | 30,000, 20/20 | 245,764 [166,338, 580,158], 0/10 |
+| gen 4 best | `latency:1/2` | 30,000, 12/20 | 50,000 [17,230, 106,858], 0/10 |
+| gen 4 best | `latency:1/3` | 1,442, 0/20 | |
+| gen 29 best | `latency:2` | 30,000, 11/20 | 37,435 [3,224, 94,596], 0/10 |
+| gen 29 best | `latency:1` | 17,257, 6/20 | 16,028 [3,224, 55,449], 0/10 |
+| gen 29 best | `latency:1/2` | 3,347, 0/20 | |
+| gen 0 best | `latency:2`, `latency:1` | 16,537, 6/20 and 5/20 | 14,032 [3,553, 43,064], 0/10 |
+| gen 0 best | `latency:1/2` | 16,536, 5/20 | 11,380 [2,572, 43,064], 0/10 |
+| `trialanderror` | any latency | 476–868, 0/20 | |
+
+- Per-row latency (`latency:1`, `latency:2`) does not break the champion. It caps at least as often as with the v1 model, since soft drop lets it tuck under overhangs, which v1's hard-drop planner cannot.
+- One input per 2 rows cuts the champion to 2/10 at 1M; one input per 3 rows breaks every strategy (no 1M game, median under 10,000 lines).
+- The champion is the only genome that reaches 1M lines in more than a few games under any latency limit.

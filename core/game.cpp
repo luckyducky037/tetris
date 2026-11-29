@@ -132,6 +132,8 @@ StepResult Game::place(const PiecePose& pose) {
 
 StepResult Game::step(InputMask in) {
     StepResult r;
+    const InputMask prev = prev_inputs_;
+    prev_inputs_ = in;
     if (over_) return r;
     ++stats_.frames;
     if (!active_) {
@@ -139,7 +141,10 @@ StepResult Game::step(InputMask in) {
         spawn(draw(), r);
         if (over_) return r;
     }
-    if (in & Key::Hold) {
+    const bool das = rules_.das_delay > 0;
+    // With DAS, a rotate or hold key acts only on the frame it is pressed.
+    const InputMask edge = das ? static_cast<InputMask>(in & ~prev) : in;
+    if (edge & Key::Hold) {
         StepResult h = hold();
         r.held = h.held;
         r.spawned |= h.spawned;
@@ -149,13 +154,28 @@ StepResult Game::step(InputMask in) {
         }
     }
     const Rotation rot = active_->rot;
-    if (in & Key::RotateCW) rotate(rotate_cw(rot));
-    else if (in & Key::RotateCCW) rotate(rotate_ccw(rot));
-    else if (in & Key::Rotate180) rotate(rotate_180(rot));
-    if ((in & Key::Left) && !(in & Key::Right)) shift(-1);
-    if ((in & Key::Right) && !(in & Key::Left)) shift(+1);
+    if (edge & Key::RotateCW) rotate(rotate_cw(rot));
+    else if (edge & Key::RotateCCW) rotate(rotate_ccw(rot));
+    else if (edge & Key::Rotate180) rotate(rotate_180(rot));
 
-    const bool hard = in & Key::HardDrop;
+    const bool left = (in & Key::Left) && !(in & Key::Right);
+    const bool right = (in & Key::Right) && !(in & Key::Left);
+    if (left || right) {
+        const int dx = left ? -1 : +1;
+        if (!das) {
+            shift(dx);
+        } else {
+            const InputMask key = left ? Key::Left : Key::Right;
+            const bool was_held = (prev & key) && !(prev & (left ? Key::Right : Key::Left));
+            bool attempt = true;
+            if (!was_held) das_counter_ = 0;  // new press: shift now
+            else if (++das_counter_ < rules_.das_delay) attempt = false;
+            else das_counter_ = rules_.das_delay - rules_.das_repeat;  // auto-repeat
+            if (attempt && !shift(dx)) das_counter_ = rules_.das_delay;  // blocked: fully charged
+        }
+    }
+
+    const bool hard = rules_.hard_drop && (in & Key::HardDrop);
     if (hard) active_->y = board_.drop_y(*active_);
     if (!hard && ++gravity_counter_ < rules_.frames_per_row(level_) && !(in & Key::SoftDrop)) return r;
     gravity_counter_ = 0;

@@ -37,6 +37,7 @@ struct Observation {
     std::optional<PieceType> hold;
     bool hold_available = false;
     std::vector<PieceType> preview;  // visible upcoming pieces, nearest first
+    int frames_per_row = 1;  // gravity at the current level (reachability under MovementKind::Das)
 };
 Observation observe(const Game& game);
 
@@ -44,7 +45,8 @@ struct Decision {
     bool hold = false;
     PiecePose pose;       // where the piece that gets placed locks
     double value = 0.0;   // the evaluator's score of the chosen line
-    std::vector<Move> path;  // from that piece's spawn pose, if PolicyConfig::want_path
+    std::vector<Move> path;  // from that piece's spawn pose, if PolicyConfig::want_path (not Das)
+    std::vector<InputMask> frames;  // Das with want_path: keys per frame from the spawn to the lock
 };
 
 // One first-placement option with its afterstate (exposed for RL environments and tools).
@@ -81,6 +83,7 @@ private:
         std::optional<PieceType> hold;
         bool hold_available;
         std::vector<PieceType> preview;
+        int frames_per_row;
     };
     struct Candidate {
         bool hold;

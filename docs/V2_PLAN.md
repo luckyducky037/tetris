@@ -48,9 +48,9 @@ v1 is preserved at tag `v1`. v2 is developed on the `v2` branch.
 
 | Area | State |
 |---|---|
-| `core/` | `Board` (bit rows), SRS shapes + kicks (or none, as v1), `Rules` presets `v1` / `nes` / `modern` (NES gravity table, levels every 10 lines, v1 and NES scoring, hold, preview), `PieceGenerator` (v1-compatible uniform, 7-bag, scripted), `Game` (`step(inputs)` per frame, or direct `hold` / `place` for AI). |
-| `ai/` | Movement models `v1`, `unlimited` (soft drop: tucks, slides, spins), `harddrop`, `latency:K`; BFS `PlacementSearch` with input paths; 13 features; `LinearEvaluator`, `MlpEvaluator` (with gradients), `V1MlpEvaluator` (exact v1); `Policy` (current / hold, optional 1-piece lookahead incl. hold-then-current). |
+| `core/` | `Board` (bit rows), SRS shapes + kicks (or none, as v1), `Rules` presets `v1` / `nes` / `modern` (NES gravity table, levels every 10 lines, v1 and NES scoring, hold, preview; `nes` also has NES controls: DAS 16/6, rotation on press only, no hard drop), `PieceGenerator` (v1-compatible uniform, 7-bag, scripted), `Game` (`step(inputs)` per frame, or direct `hold` / `place` for AI). |
+| `ai/` | Movement models `v1`, `unlimited` (soft drop: tucks, slides, spins), `harddrop`, `latency:K` (K inputs per row), `latency:1/K` (one input per K rows), `nes` / `nes-charged` (frame-exact NES DAS under the current level's gravity, so reach shrinks level by level to the level-29 kill screen); BFS `PlacementSearch` with input paths (per-frame keys for DAS, checked against `Game::step`); 13 features; `LinearEvaluator`, `MlpEvaluator` (with gradients), `V1MlpEvaluator` (exact v1); `Policy` (current / hold, optional 1-piece lookahead incl. hold-then-current). |
 | `bench/` | `tetris_bench`: seeded parallel games, median and mean with 95% CIs. |
 | `train/` | Interfaces only: `Trainer`, `RolloutEvaluator`, `SeedStream`, `AfterstateEnv`, `run_training`. GA / CEM / RL to be written. |
-| `tests/` | 72 unit tests + 3 tests against the v1 code itself; run by CI via `ctest`. |
-| Not yet | `app/` (SFML front-end), `web/` (Emscripten), NES-style DAS movement model, lock delay. |
+| `tests/` | 85 unit tests + 3 tests against the v1 code itself; run by CI via `ctest`. |
+| Not yet | `app/` (SFML front-end), `web/` (Emscripten), lock delay, NES rotation pivots (NRS), DAS charge carried over between pieces as a checked state. |
