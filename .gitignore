@@ -6,3 +6,5 @@ out
 .vscode
 piece_list.txt
 build-*
+cmake-build-*/
+bin/

@@ -77,17 +77,14 @@ endif()
 
 # ---- v1 game (unchanged sources in src/) ----
 if(TETRIS_BUILD_V1_APP)
-  if(APPLE AND NOT DEFINED SFML_DIR AND NOT DEFINED ENV{SFML_DIR}
-     AND EXISTS "/opt/homebrew/Cellar/sfml@2/2.6.2/lib/cmake/SFML")
-    set(SFML_DIR "/opt/homebrew/Cellar/sfml@2/2.6.2/lib/cmake/SFML")
-  endif()
+  # SFML 2 is found through SFML_DIR or CMAKE_PREFIX_PATH, e.g. on macOS with Homebrew:
+  #   cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix sfml@2)"
   find_package(SFML 2 COMPONENTS graphics window system QUIET)
   if(SFML_FOUND)
     add_executable(Tetris src/main.cpp)
     set_target_properties(Tetris PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
     if(APPLE)
       set_target_properties(Tetris PROPERTIES OSX_ARCHITECTURES arm64)
-      target_include_directories(Tetris PRIVATE /opt/homebrew/include)
     endif()
     target_link_libraries(Tetris sfml-graphics sfml-window sfml-system)
   else()
