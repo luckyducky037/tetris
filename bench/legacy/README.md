@@ -49,3 +49,8 @@ Takeaways:
   (the "miracle shot, then overfit" behaviour).
 - The no-activation weights were likely trained against an older version of the network inputs,
   so their score here probably isn't representative.
+- Update (v2 port, see [`../README.md`](../README.md)): with the same weights and seeds, v2 plays
+  the champion and gen 0 identically to this harness, but gen 4 and gen 29 do much better
+  (gen 29: 14,385 vs 2,985 mean lines). v1 runs its plan one key per frame under gravity, so on
+  tall stacks moves get blocked and pieces land where the planner never chose. Part of the
+  later-generation drop above is this executor, not the weights.

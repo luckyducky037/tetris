@@ -39,6 +39,18 @@ v1 is preserved at tag `v1`. v2 is developed on the `v2` branch.
 
 ## First steps
 
-1. `core/` + unit tests (line clears, rotations, spawn/game-over, hold rules).
-2. Port v1's evaluator into the new engine and check it reproduces the legacy champion's strength.
-3. `bench/` protocol; then hand off the training algorithms.
+1. ~~`core/` + unit tests (line clears, rotations, spawn/game-over, hold rules).~~ Done.
+2. ~~Port v1's evaluator into the new engine and check it reproduces the legacy champion's strength.~~
+   Done: identical decisions and identical champion games (see `bench/README.md`).
+3. ~~`bench/` protocol~~ Done; training interfaces in `train/` (see `train/README.md`), algorithms next.
+
+## Status (2026-11-28)
+
+| Area | State |
+|---|---|
+| `core/` | `Board` (bit rows), SRS shapes + kicks (or none, as v1), `Rules` presets `v1` / `nes` / `modern` (NES gravity table, levels every 10 lines, v1 and NES scoring, hold, preview), `PieceGenerator` (v1-compatible uniform, 7-bag, scripted), `Game` (`step(inputs)` per frame, or direct `hold` / `place` for AI). |
+| `ai/` | Movement models `v1`, `unlimited` (soft drop: tucks, slides, spins), `harddrop`, `latency:K`; BFS `PlacementSearch` with input paths; 13 features; `LinearEvaluator`, `MlpEvaluator` (with gradients), `V1MlpEvaluator` (exact v1); `Policy` (current / hold, optional 1-piece lookahead incl. hold-then-current). |
+| `bench/` | `tetris_bench`: seeded parallel games, median and mean with 95% CIs. |
+| `train/` | Interfaces only: `Trainer`, `RolloutEvaluator`, `SeedStream`, `AfterstateEnv`, `run_training`. GA / CEM / RL to be written. |
+| `tests/` | 72 unit tests + 3 tests against the v1 code itself; run by CI via `ctest`. |
+| Not yet | `app/` (SFML front-end), `web/` (Emscripten), NES-style DAS movement model, lock delay. |

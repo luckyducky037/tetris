@@ -5,3 +5,4 @@ out
 .vs
 .vscode
 piece_list.txt
+build-*
